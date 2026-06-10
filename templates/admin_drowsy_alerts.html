@@ -1,0 +1,121 @@
+{% extends "admin_base.html" %}
+
+{% block title %}Critical Drowsy Alerts - ADMS Admin{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+    <h1 class="text-4xl font-bold text-red-400 mb-2">
+        <i class="fas fa-exclamation-circle mr-2"></i> Critical Drowsy Alerts
+    </h1>
+    <p class="text-gray-400">Alerts when a driver is drowsy for more than 10 seconds with live location tracking</p>
+</div>
+
+<!-- Back Button & Stats -->
+<div class="flex justify-between items-center mb-6">
+    <a href="{{ url_for('admin_dashboard') }}"
+       class="px-4 py-2 rounded-md bg-gray-700 hover:bg-gray-600 text-white transition duration-150">
+        <i class="fas fa-arrow-left mr-2"></i> Back to Dashboard
+    </a>
+    
+    <div class="bg-red-900 border border-red-600 rounded-lg px-6 py-3">
+        <span class="text-red-200 font-semibold">
+            <i class="fas fa-bell mr-2"></i>
+            Total Alerts: <span class="text-red-100 text-lg">{{ total_alerts }}</span>
+        </span>
+    </div>
+</div>
+
+<!-- Alerts Table -->
+{% if alerts %}
+<div class="overflow-x-auto">
+    <table class="w-full border-collapse bg-gray-800 rounded-lg shadow-lg">
+        <thead>
+            <tr class="bg-red-900 border-b border-red-600">
+                <th class="px-6 py-4 text-left text-red-200 font-semibold">Alert ID</th>
+                <th class="px-6 py-4 text-left text-red-200 font-semibold">Driver Name</th>
+                <th class="px-6 py-4 text-left text-red-200 font-semibold">Username</th>
+                <th class="px-6 py-4 text-left text-red-200 font-semibold">Timestamp</th>
+                <th class="px-6 py-4 text-left text-red-200 font-semibold">Location</th>
+                <th class="px-6 py-4 text-left text-red-200 font-semibold">Status</th>
+                <th class="px-6 py-4 text-left text-red-200 font-semibold">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for alert in alerts %}
+            <tr class="border-b border-gray-700 hover:bg-gray-750 transition duration-150">
+                <td class="px-6 py-4 text-gray-300 font-mono text-sm">#{{ alert.id }}</td>
+                <td class="px-6 py-4 text-gray-100 font-semibold">{{ alert.name or 'Unknown' }}</td>
+                <td class="px-6 py-4 text-gray-400">{{ alert.username or 'N/A' }}</td>
+                <td class="px-6 py-4 text-gray-400 text-sm">{{ alert.display_timestamp }}</td>
+                <td class="px-6 py-4">
+                    {% if alert.location_str != 'Not available' and alert.location_str != 'Error parsing' %}
+                        <div class="bg-blue-900 rounded-lg p-3 text-sm font-mono text-blue-100">
+                            <div class="mb-2">
+                                <i class="fas fa-map-pin mr-1"></i>
+                                <span class="text-xs text-gray-300">Coordinates:</span><br>
+                                <span class="text-blue-200">{{ alert.lat }}, {{ alert.lng }}</span>
+                            </div>
+                            <a href="https://maps.google.com/?q={{ alert.lat }},{{ alert.lng }}" 
+                               target="_blank"
+                               class="inline-block px-3 py-2 bg-blue-600 hover:bg-blue-500 rounded text-white text-xs font-semibold transition duration-150">
+                                <i class="fas fa-external-link-alt mr-1"></i> Open in Google Maps
+                            </a>
+                        </div>
+                    {% else %}
+                        <div class="bg-gray-800 rounded-lg p-3 text-sm">
+                            <span class="text-gray-400">
+                                {% if alert.location_str == 'Not available' %}
+                                    <i class="fas fa-exclamation-triangle mr-1"></i>⚠️ Location not captured yet
+                                {% else %}
+                                    <i class="fas fa-exclamation-circle mr-1"></i>{{ alert.location_str }}
+                                {% endif %}
+                            </span>
+                        </div>
+                    {% endif %}
+                </td>
+                <td class="px-6 py-4">
+                    {% if alert.email_status == 'Admin Notified' %}
+                        <span class="px-3 py-1 rounded-full bg-yellow-800 text-yellow-100 text-xs font-semibold">
+                            <i class="fas fa-envelope-open mr-1"></i> Admin Notified
+                        </span>
+                    {% elif alert.email_status == 'Sent' %}
+                        <span class="px-3 py-1 rounded-full bg-green-800 text-green-100 text-xs font-semibold">
+                            <i class="fas fa-check-circle mr-1"></i> Sent
+                        </span>
+                    {% else %}
+                        <span class="px-3 py-1 rounded-full bg-gray-700 text-gray-300 text-xs font-semibold">
+                            <i class="fas fa-info-circle mr-1"></i> {{ alert.email_status or 'Pending' }}
+                        </span>
+                    {% endif %}
+                </td>
+                <td class="px-6 py-4">
+                    <a href="{{ url_for('admin_incidents_detail', user_id=alert.user_id) }}"
+                       class="px-3 py-1 rounded-md bg-blue-700 hover:bg-blue-600 text-white text-xs font-semibold transition duration-150">
+                        <i class="fas fa-file-alt mr-1"></i> View Incidents
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Footer Info -->
+<div class="mt-6 p-4 bg-red-900 border border-red-600 rounded-lg">
+    <p class="text-red-200 text-sm">
+        <i class="fas fa-info-circle mr-2"></i>
+        These alerts are triggered when a driver exhibits continuous drowsiness for more than 10 seconds. 
+        Click on coordinates to open in Google Maps. Immediate action may be required.
+    </p>
+</div>
+
+{% else %}
+<!-- No Alerts State -->
+<div class="text-center py-16">
+    <i class="fas fa-check-circle text-6xl text-green-400 mb-4"></i>
+    <h2 class="text-2xl font-bold text-gray-200 mb-2">No Critical Alerts</h2>
+    <p class="text-gray-400">All drivers are safe. No critical drowsiness alerts detected.</p>
+</div>
+{% endif %}
+
+{% endblock %}

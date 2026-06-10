@@ -1,0 +1,95 @@
+{% extends "admin_base.html" %}
+{% block title %}Select User - ADMS{% endblock %}
+
+{% block content %}
+<div class="py-8 px-4">
+
+    <!-- 🔵 Heading + Back Button -->
+   <div class="flex justify-between items-center mb-6 border-b border-gray-700 pb-3">
+        <h2 class="text-3xl font-extrabold text-blue-400">
+            Manage User Violations
+        </h2>
+
+        <a href="{{ url_for('admin_dashboard') }}"
+        class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md shadow">
+            Back
+        </a>
+    </div>
+
+    <p class="text-gray-400 mb-6">Select a user to view their complete violation history.</p>
+
+    <!-- FLASH -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="p-3 mb-4 rounded-md 
+              {% if category == 'error' %} bg-red-800 text-red-200
+              {% elif category == 'success' %} bg-green-800 text-green-200
+              {% else %} bg-blue-800 text-blue-200 {% endif %}">
+              {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div id="user-list" class="space-y-4">
+        <p class="text-gray-500">Loading users...</p>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", loadUsers);
+
+async function loadUsers() {
+    const container = document.getElementById("user-list");
+
+    try {
+        const res = await fetch("/api/users");
+        const data = await res.json();
+
+        if (!data.users || data.users.length === 0) {
+            container.innerHTML = `
+                <p class="text-gray-400 text-center bg-gray-800 p-6 rounded-lg border border-gray-600">
+                    No users available.
+                </p>`;
+            return;
+        }
+
+        container.innerHTML = "";
+
+        data.users.forEach(user => {
+            const row = document.createElement("div");
+            row.className = "flex items-center justify-between bg-gray-800 p-4 rounded-lg border border-gray-700 shadow";
+
+            row.innerHTML = `
+                <div>
+                    <p class="text-lg font-semibold text-white">${user.name}</p>
+                    <p class="text-gray-400 text-sm">${user.email}</p>
+                    <p class="text-gray-500 text-xs">Username: ${user.username}</p>
+                </div>
+
+                <div class="flex gap-3">
+                    <a href="/admin/incidents/${user.id}"
+                       class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md shadow">
+                        View Violations
+                    </a>
+
+                    <a href="/admin/edit_user/${user.id}"
+                       class="bg-yellow-500 hover:bg-yellow-600 text-black px-4 py-2 rounded-md shadow">
+                        Edit
+                    </a>
+                </div>
+            `;
+
+            container.appendChild(row);
+        });
+
+    } catch (err) {
+        container.innerHTML = `
+            <p class="text-red-400 bg-gray-900 p-4 rounded border border-red-600">
+                Failed to load users. Check server logs.
+            </p>`;
+    }
+}
+</script>
+{% endblock %}

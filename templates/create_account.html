@@ -1,0 +1,61 @@
+{% extends "base_auth.html" %}
+{% block title %}Create Admin Account{% endblock %}
+
+{% block auth_content %}
+
+<h2 class="text-3xl font-extrabold text-center text-red-400 mb-6">Create System Admin</h2>
+
+<form method="POST" class="space-y-4">
+
+    <div>
+        <label class="text-sm text-gray-300">Full Name</label>
+        <input name="name" required 
+               class="w-full p-2 bg-gray-700 text-white border border-gray-600 rounded-md">
+    </div>
+
+    <div>
+        <label class="text-sm text-gray-300">Email</label>
+        <input name="email" type="email" required
+               class="w-full p-2 bg-gray-700 text-white border border-gray-600 rounded-md">
+    </div>
+
+    <div>
+        <label class="text-sm text-gray-300">Username</label>
+        <input name="username" required
+               class="w-full p-2 bg-gray-700 text-white border border-gray-600 rounded-md">
+    </div>
+
+    <div>
+        <label class="text-sm text-gray-300">Password</label>
+        <div class="relative">
+            <input type="password" id="password" name="password" required
+                   class="w-full p-2 bg-gray-700 text-white border border-gray-600 rounded-md pr-10">
+            <button type="button" class="absolute right-2 top-2 text-gray-400 hover:text-gray-200"
+                    onclick="togglePassword('password', this)">
+                <i class="fas fa-eye"></i>
+            </button>
+        </div>
+    </div>
+
+    <button class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-2 rounded-md">
+        Create Admin
+    </button>
+</form>
+
+<div class="text-center mt-4">
+    <a href="{{ url_for('login_common') }}" class="text-gray-300 hover:text-white text-sm">
+        Back
+    </a>
+</div>
+
+<script>
+function togglePassword(id, btn) {
+    const input = document.getElementById(id);
+    const icon = btn.querySelector("i");
+    input.type = input.type === "password" ? "text" : "password";
+    icon.classList.toggle("fa-eye");
+    icon.classList.toggle("fa-eye-slash");
+}
+</script>
+
+{% endblock %}

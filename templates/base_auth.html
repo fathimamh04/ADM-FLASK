@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ADMS Auth{% endblock %}</title>
+
+    <!-- Tailwind -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- ⭐ REQUIRED FOR EYE ICONS ⭐ -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <style>
+        body { 
+                font-family: 'Inter', sans-serif; 
+                background-color: #0d1117; 
+            }
+
+        .monitor-card { 
+            background-color: #1e293b; 
+            box-shadow: 0 10px 20px rgba(0,0,0,0.4); 
+        }
+
+        /* ⭐ FIX: Remove browser default password reveal icon ⭐ */
+        input[type="password"]::-ms-reveal,
+        input[type="password"]::-ms-clear,
+        input[type="password"]::-webkit-textfield-decoration-container {
+            display: none !important;
+        }
+    </style>
+</head>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const flashMessages = document.querySelectorAll(".flash-message");
+
+    flashMessages.forEach((msg) => {
+        setTimeout(() => {
+            msg.style.transition = "opacity 0.5s ease";
+            msg.style.opacity = "0";
+
+            setTimeout(() => msg.remove(), 500);
+        }, 5000); // 5 seconds
+    });
+});
+</script>
+
+<body class="text-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <!-- 🔥 GLOBAL FLASH (Now ABOVE card, not inside it) -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 w-72">
+          {% for category, msg in messages %}
+            <div class="flash-message p-3 mb-3 rounded-md shadow-xl text-center
+                {% if category=='error' %} bg-red-800 text-red-200
+                {% else %} bg-green-800 text-green-200 {% endif %}">
+              {{ msg }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <!-- 🟦 Auth Card (Will never be covered anymore) -->
+    <!-- 🌟 ADMS TITLE ABOVE LOGIN CARD -->
+    <div class="absolute top-10 w-full text-center">
+        <h1 class="text-6xl font-extrabold text-blue-300 tracking-wider drop-shadow-2xl">
+            ADMS
+        </h1>
+        <p class="text-gray-300 text-sm mt-1">
+            Advanced Driver Monitoring System
+        </p>
+    </div>
+
+    <!-- 🟦 Auth Card -->
+    <div class="monitor-card p-8 rounded-xl shadow-2xl w-full max-w-sm mt-40">
+        {% block auth_content %}{% endblock %}
+    </div>
+
+</body>
+
+</html>

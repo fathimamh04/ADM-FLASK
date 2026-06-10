@@ -1,0 +1,87 @@
+{% extends "admin_base.html" %}
+{% block title %}Incident Log Viewer{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto py-8">
+
+    <h2 class="text-3xl font-extrabold text-red-400 mb-6 border-b border-gray-700 pb-3">
+        Captured Incident History
+    </h2>
+
+    <a href="{{ url_for('admin_dashboard') }}"
+       class="inline-block mb-6 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow">
+        ← Back to Dashboard
+    </a>
+
+    <div id="incidents-container"
+         class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <p id="loading-message" class="col-span-full text-center py-10 text-gray-500">
+            Loading incidents...
+        </p>
+    </div>
+
+    <p id="error-message" class="hidden text-red-500 text-center text-lg mt-6"></p>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", fetchIncidents);
+
+function badgeColor(v) {
+    return {
+        drowsy: "text-red-700 bg-red-100",
+        no_seatbelt: "text-blue-700 bg-blue-100",
+        smoking: "text-yellow-700 bg-yellow-100",
+        mobile_phone: "text-orange-700 bg-orange-100",
+    }[v] || "text-gray-700 bg-gray-100";
+}
+
+function card(inc) {
+    const img = `/incidents/image/${inc.filename}`;
+    return `
+        <div class="bg-gray-800 text-white rounded-xl shadow-xl border border-gray-700 overflow-hidden">
+            <a href="${img}" target="_blank">
+                <img src="${img}" class="w-full h-48 object-cover border-b border-gray-700"
+                     onerror="this.src='https://placehold.co/350x250?text=Missing'">
+            </a>
+            <div class="p-4">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="px-2 py-1 rounded text-xs font-bold ${badgeColor(inc.class_name)}">
+                        ${inc.class_name.replace("_", " ")}
+                    </span>
+                    <span class="text-xs text-gray-400">ID: ${inc.id}</span>
+                </div>
+
+                <p class="text-gray-300 text-sm mb-1">${inc.display_timestamp}</p>
+            </div>
+        </div>
+    `;
+}
+
+async function fetchIncidents() {
+    const container = document.getElementById("incidents-container");
+    const loading = document.getElementById("loading-message");
+
+    try {
+        const res = await fetch("/incidents");
+        const data = await res.json();
+        loading.remove();
+
+        if (!data.incidents.length) {
+            container.innerHTML = `
+                <p class="col-span-full text-gray-400 bg-gray-800 p-6 rounded-lg border border-gray-700 text-center">
+                    No incidents recorded yet.
+                </p>`;
+            return;
+        }
+
+        container.innerHTML = data.incidents.map(card).join("");
+
+    } catch (e) {
+        loading.remove();
+        const error = document.getElementById("error-message");
+        error.classList.remove("hidden");
+        error.textContent = "Failed to load incident data.";
+    }
+}
+</script>
+{% endblock %}

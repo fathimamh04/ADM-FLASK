@@ -1,0 +1,56 @@
+{% extends "admin_base.html" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<main class="py-8">
+    <h2 class="text-4xl font-extrabold mb-6 text-red-400 border-b border-gray-700 pb-3">
+        Admin Control Panel
+    </h2>
+    <p class="text-gray-400 mb-8">Welcome, {{ admin_name }}. Use this panel to manage system users and review all captured data.</p>
+
+    <!-- Grid Layout for Admin Tasks -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+
+        <!-- Card 1: Critical Drowsy Alerts (NEW!) -->
+        <div class="monitor-card p-6 rounded-xl shadow-2xl border-t-4 border-red-600">
+            <h3 class="text-2xl font-bold mb-4 text-red-400">
+                <i class="fas fa-exclamation-circle mr-2"></i> Critical Alerts
+            </h3>
+            <p class="text-gray-400 mb-4">View critical drowsy alerts (>10 seconds).</p>
+            <a href="{{ url_for('admin_drowsy_alerts') }}" class="w-full inline-block text-center py-2 bg-red-700 hover:bg-red-800 text-white font-bold rounded-lg transition duration-150">
+                <i class="fas fa-bell mr-2"></i> View Alerts
+            </a>
+        </div>
+
+        <!-- Card 2: User Management (Add New User) -->
+        <div class="monitor-card p-6 rounded-xl shadow-2xl border-t-4 border-yellow-500">
+            <h3 class="text-2xl font-bold mb-4 text-white">User Management</h3>
+            <p class="text-gray-400 mb-4">Create new user or monitoring device accounts.</p>
+            <a href="{{ url_for('add_user_page') }}" class="w-full inline-block text-center py-2 bg-yellow-600 hover:bg-yellow-700 text-gray-900 font-bold rounded-lg transition duration-150">
+                <i class="fas fa-user-plus mr-2"></i> Add New User
+            </a>
+        </div>
+
+        <!-- Card 3: View User-Specific Incidents -->
+        <div class="monitor-card p-6 rounded-xl shadow-2xl border-t-4 border-orange-500">
+            <h3 class="text-2xl font-bold mb-4 text-white">Review Driver Logs</h3>
+            <p class="text-gray-400 mb-4">View incident history filtered by individual users.</p>
+            <!-- CRITICAL LINK: Directs Admin to the User Selection Menu -->
+            <a href="{{ url_for('admin_incidents_menu') }}" class="w-full inline-block text-center py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-lg transition duration-150">
+                <i class="fas fa-list-alt mr-2"></i> Select Driver
+            </a>
+        </div>
+        
+        <!-- Card 4: View ALL Incidents (Global System Log) -->
+        <div class="monitor-card p-6 rounded-xl shadow-2xl border-t-4 border-blue-500">
+            <h3 class="text-2xl font-bold mb-4 text-white">View All System Data</h3>
+            <p class="text-gray-400 mb-4">View complete, unfiltered incident log (all users/system).</p>
+            <a href="{{ url_for('incidents_display') }}" class="w-full inline-block text-center py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg transition duration-150">
+                <i class="fas fa-eye mr-2"></i> View All Incidents
+            </a>
+        </div>
+
+    </div>
+</main>
+{% endblock %}

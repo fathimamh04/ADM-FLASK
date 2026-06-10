@@ -1,0 +1,70 @@
+{% extends "base_auth.html" %}
+{% block title %}Login - ADMS{% endblock %}
+{% block auth_content %}
+
+<h2 class="text-2xl font-bold text-center text-blue-400 mb-6">Login to ADMS</h2>
+
+<form action="{{ url_for('login_common') }}" method="POST" class="space-y-4">
+
+    <div>
+        <label class="block text-gray-300 mb-1">Username</label>
+        <input name="username" type="text" required 
+               class="w-full p-3 bg-gray-700 text-white border border-gray-600 rounded-md">
+    </div>
+
+    <div>
+        <label class="block text-gray-300 mb-1">Password</label>
+        <div class="relative">
+            <input name="password" id="password" type="password" required
+                   class="w-full p-3 bg-gray-700 text-white border border-gray-600 rounded-md pr-10">
+
+            <button type="button"
+                    class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-200"
+                    onclick="togglePassword()">
+                <i id="eyeIcon" class="fas fa-eye"></i>
+            </button>
+        </div>
+    </div>
+
+    <div>
+        <label class="block text-gray-300 mb-1">Select Role</label>
+        <select name="role"
+                class="w-full p-3 bg-gray-700 text-white border border-gray-600 rounded-md">
+            <option value="user">User</option>
+            <option value="admin">Admin</option>
+        </select>
+    </div>
+
+    <button type="submit"
+            class="w-full py-3 bg-blue-600 hover:bg-blue-700 rounded-md font-bold text-white">
+        Login
+    </button>
+
+    <div class="text-center mt-3">
+        <a href="{{ url_for('forgot_password_common') }}" class="text-blue-400 hover:underline text-sm">
+            Forgot Password?
+        </a>
+    </div>
+    <!-- ⭐ Default Admin Info -->
+    <div class="bg-gray-800 text-gray-300 text-sm p-3 rounded-md mb-6 border border-gray-700">
+        <p class="font-semibold text-blue-300">Default Admin Credentials:</p>
+        <p>Username: <span class="font-mono text-gray-200">admin</span></p>
+        <p>Password: <span class="font-mono text-gray-200">adminpass</span></p>
+    </div>
+</form>
+
+<script>
+function togglePassword() {
+    const input = document.getElementById("password");
+    const icon = document.getElementById("eyeIcon");
+
+    const isPassword = input.type === "password";
+    input.type = isPassword ? "text" : "password";
+
+    icon.classList.toggle("fa-eye", !isPassword);
+    icon.classList.toggle("fa-eye-slash", isPassword);
+}
+</script>
+
+{% endblock %}
+

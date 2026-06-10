@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ADMS Monitoring{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0d1117; }
+        .nav-item:hover { background-color: #1f293b; }
+    </style>
+</head>
+<body class="text-gray-100 min-h-screen">
+    <nav class="bg-gray-800 p-4 shadow-lg">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <a href="{{ url_for('user_dashboard') }}" class="text-2xl font-extrabold text-blue-400">
+                ADMS Control
+            </a>
+            <div class="flex space-x-4 text-sm font-medium">
+                {% if current_user.is_authenticated %}
+                    <span class="text-sm text-gray-400 py-2">Welcome, {{ current_user.username|default("Guest") }}</span>
+
+                    <a href="{{ url_for('user_dashboard') }}" class="nav-item px-3 py-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white transition duration-150">
+                        <i class="fas fa-video mr-1"></i> Live Webcam
+                    </a>
+                    <a href="{{ url_for('logout') }}" class="nav-item px-3 py-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white transition duration-150">
+                        <i class="fas fa-sign-out-alt mr-1"></i> Logout
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('login_common') }}" class="nav-item px-3 py-2 rounded-md bg-green-600 hover:bg-green-700 text-white transition duration-150">
+                        <i class="fas fa-sign-in-alt mr-1"></i> Login
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+    <div class="max-w-7xl mx-auto p-4 md:p-8">
+        {% block content %}{% endblock %}
+    </div>
+</body>
+</html>

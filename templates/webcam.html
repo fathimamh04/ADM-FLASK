@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Detection - ADMS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0d1117;
+        }
+
+        .monitor-card {
+            background-color: #1e293b;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        #videoStream {
+            width: 100%;
+            height: auto;
+            min-height: 360px;
+            background-color: #161b22;
+        }
+
+        .alarm-flash {
+            animation: pulse-red 0.5s infinite alternate;
+        }
+
+        @keyframes pulse-red {
+            from {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+            }
+
+            to {
+                box-shadow: 0 0 10px 10px rgba(239, 68, 68, 0);
+            }
+        }
+    </style>
+</head>
+
+<body class="text-gray-100 min-h-screen p-4 md:p-8">
+
+    <!-- Car Alarm Audio -->
+    <audio id="carAlarmAudio" loop preload="auto">
+        <source src="{{ url_for('static', filename='Car alarm sound effect.mp3') }}" type="audio/mpeg">
+        Your browser does not support the audio element.
+    </audio>
+
+    <nav class="bg-gray-800 p-4 shadow-lg mb-6">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <a href="/" class="text-2xl font-extrabold text-blue-400">ADMS Control</a>
+
+            <div class="flex space-x-4 text-sm font-medium">
+                <a href="/logout"
+                    class="nav-item px-3 py-2 rounded-md bg-red-600 hover:bg-red-700 text-white font-semibold transition duration-150">
+                    Logout
+                </a>
+            </div>
+        </div>
+    </nav>
+
+
+    <main class="max-w-7xl mx-auto lg:grid lg:grid-cols-3 gap-8">
+
+        <div class="lg:col-span-2 monitor-card p-4 rounded-xl shadow-2xl">
+            <h2 class="text-2xl font-semibold mb-4 border-b border-gray-700 pb-2 text-white">
+                Real-Time Analysis
+            </h2>
+
+            <div id="videoContainer"
+                class="relative w-full overflow-hidden rounded-lg border-4 border-red-500/50 transition-all duration-300">
+                <img id="videoStream" src="{{ url_for('video_feed') }}?cb={{ range(1000000) | random }}"
+                    alt="Live Camera Feed" class="w-full h-auto object-cover">
+            </div>
+
+            <p class="mt-4 text-sm text-gray-400">Camera Index: <span class="text-blue-400">{{ camera_index }}</span> |
+                Model: <span class="text-green-400">{{ model_status }}</span></p>
+        </div>
+
+        <div class="lg:col-span-1 space-y-6">
+
+            <div class="monitor-card p-6 rounded-xl shadow-2xl">
+                <h3 class="text-xl font-bold mb-3 text-red-400 border-b border-gray-700 pb-2">CRITICAL STATUS</h3>
+
+                <button id="audioStartBtn"
+                    class="w-full py-2 mb-4 font-bold text-white bg-green-600 rounded-lg hover:bg-green-700">
+                    Click to Enable Audio
+                </button>
+
+                <div id="warning-status-box"
+                    class="text-center p-4 rounded-xl transition-colors duration-500 shadow-md bg-gray-700">
+                    <p id="system-status-text" class="text-xl font-extrabold text-white">System Status: Loading...</p>
+                </div>
+
+                <div id="drowsy-alarm-box" class="text-center p-3 mt-4 rounded-xl border border-transparent">
+                    <p id="drowsy-alarm-text" class="text-lg font-bold text-yellow-400">Drowsiness: Monitoring</p>
+                </div>
+
+                <div id="head-turn-status-box"
+                    class="text-center p-3 mt-4 rounded-xl border border-transparent bg-gray-800 transition-colors duration-500">
+                    <p id="head-turn-status-text" class="text-lg font-bold text-gray-400">Head Turn Distraction:
+                        Monitoring</p>
+                </div>
+
+                <div class="pt-4 mt-4 border-t border-gray-700 text-sm">
+                    <h3 class="text-lg font-semibold text-gray-300">Monitored Classes</h3>
+                    <p class="text-gray-400">High Confidence Required for Alarm: Mobile Phone, Smoking, No Seatbelt</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // --- STATUS POLLING LOGIC ---
+        const warningStatusBox = document.getElementById('warning-status-box');
+        const systemStatusText = document.getElementById('system-status-text');
+        const drowsyAlarmBox = document.getElementById('drowsy-alarm-box');
+        const drowsyAlarmText = document.getElementById('drowsy-alarm-text');
+        const headTurnStatusBox = document.getElementById('head-turn-status-box');
+        const headTurnStatusText = document.getElementById('head-turn-status-text');
+
+        // --- GEOLOCATION TRACKING ---
+        function startLocationTracking() {
+            if (navigator.geolocation) {
+                console.log("🔍 Requesting geolocation permission...");
+                // Get initial location
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const { latitude, longitude, accuracy } = position.coords;
+                        console.log(`✅ Location obtained: ${latitude}, ${longitude} (±${accuracy}m)`);
+                        sendLocationToServer(latitude, longitude, accuracy);
+                    },
+                    (error) => {
+                        console.warn(`⚠️ Location access denied/unavailable: ${error.message}`);
+                        // Update UI to show location error
+                        systemStatusText.textContent = "LOCATION BLOCKED (Check Browser Settings)";
+                        systemStatusText.classList.add('text-red-500');
+                    },
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 10000,
+                        maximumAge: 0
+                    }
+                );
+
+                // Update location every 10 seconds (more frequent for better accuracy)
+                setInterval(() => {
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            const { latitude, longitude, accuracy } = position.coords;
+                            console.log(`📍 Location update: ${latitude}, ${longitude}`);
+                            sendLocationToServer(latitude, longitude, accuracy);
+                        },
+                        (error) => {
+                            console.warn(`⚠️ Location update failed: ${error.message}`);
+                        },
+                        {
+                            enableHighAccuracy: true,
+                            timeout: 5000,
+                            maximumAge: 0
+                        }
+                    );
+                }, 10000);
+            } else {
+                console.log("⚠️ Geolocation not supported by browser");
+            }
+        }
+
+        async function sendLocationToServer(latitude, longitude, accuracy) {
+            try {
+                const response = await fetch('/update_location', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        latitude: latitude,
+                        longitude: longitude,
+                        accuracy: accuracy
+                    })
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log(`✅ Location sent to server: ${latitude.toFixed(6)}, ${longitude.toFixed(6)}`);
+                } else {
+                    console.error("❌ Server rejected location:", response.status);
+                }
+            } catch (error) {
+                console.error("❌ Failed to send location:", error);
+            }
+        }
+
+        // HTML5 Audio Alarm Setup 
+        const carAlarmAudio = document.getElementById('carAlarmAudio');
+        let isAlarmPlaying = false;
+        let audioEnabled = false;
+
+        // Enable audio on user interaction (required by browsers)
+        document.getElementById('audioStartBtn').addEventListener('click', () => {
+            if (!audioEnabled) {
+                audioEnabled = true;
+                document.getElementById('audioStartBtn').textContent = "Audio Enabled";
+                document.getElementById('audioStartBtn').disabled = true;
+                document.getElementById('audioStartBtn').classList.add('bg-green-700');
+                console.log("✅ Audio enabled - car alarm ready to play");
+            }
+        });
+
+        function startAlarm() {
+            if (audioEnabled && !isAlarmPlaying) {
+                carAlarmAudio.play().then(() => {
+                    isAlarmPlaying = true;
+                    console.log("🚨 Car alarm playing");
+                }).catch(e => {
+                    console.error("❌ Failed to play alarm:", e);
+                });
+            }
+        }
+
+        function stopAlarm() {
+            if (isAlarmPlaying) {
+                carAlarmAudio.pause();
+                carAlarmAudio.currentTime = 0; // Reset to beginning
+                isAlarmPlaying = false;
+                console.log("🔇 Car alarm stopped");
+            }
+        }
+
+        async function pollStatus() {
+            try {
+                const response = await fetch('/status');
+                const data = await response.json();
+
+                const warningActive = data.warning_active;
+                const drowsyAlarmActive = data.drowsy_alarm_active;
+                const headTurnActive = data.head_turn_alert_active;
+
+                console.log(`📊 Status: drowsy=${drowsyAlarmActive}, headTurn=${headTurnActive}, warning=${warningActive}`);
+
+                // Priority order: Critical Drowsy > General Warning > Clear
+
+                // 1. Drowsiness Alarm (HIGHEST PRIORITY - Audio/Critical)
+                if (drowsyAlarmActive) {
+                    drowsyAlarmBox.className = 'text-center p-3 mt-4 rounded-xl border-4 border-red-500 bg-red-900/50 shadow-xl alarm-flash';
+                    drowsyAlarmText.textContent = `CRITICAL: DROWSY > 5s!`;
+                    systemStatusText.textContent = "HAZARD: DROWSINESS";
+                    systemStatusText.classList.remove('text-green-400', 'text-yellow-400');
+                    systemStatusText.classList.add('text-red-500');
+                    startAlarm(); // Triggers sound
+                }
+                // 2. General Warning (e.g., Mobile Phone, No Seatbelt)
+                else if (warningActive) {
+                    drowsyAlarmBox.className = 'text-center p-3 mt-4 rounded-xl border border-transparent bg-gray-800';
+                    drowsyAlarmText.textContent = "Drowsiness: Monitoring";
+                    warningStatusBox.className = 'text-center p-4 rounded-xl transition-colors duration-500 shadow-md bg-yellow-800 border border-yellow-500';
+                    systemStatusText.textContent = "VIOLATION DETECTED";
+                    systemStatusText.classList.remove('text-green-400', 'text-red-500');
+                    systemStatusText.classList.add('text-yellow-400');
+                    startAlarm(); // Triggers sound
+                }
+                // 3. Clear State (LOWEST PRIORITY)
+                else {
+                    drowsyAlarmBox.className = 'text-center p-3 mt-4 rounded-xl border border-transparent bg-gray-800';
+                    drowsyAlarmText.textContent = "Drowsiness: Monitoring";
+                    warningStatusBox.className = 'text-center p-4 rounded-xl transition-colors duration-500 shadow-md bg-green-900 border border-green-500';
+                    systemStatusText.textContent = "System Status: CLEAR";
+                    systemStatusText.classList.remove('text-yellow-400', 'text-red-500');
+                    systemStatusText.classList.add('text-green-400');
+                    if (isAlarmPlaying) { stopAlarm(); }
+                }
+
+                // 4. Head Turn Distraction Status Box (independent - shows below drowsy)
+                if (headTurnActive) {
+                    headTurnStatusBox.className = 'text-center p-3 mt-4 rounded-xl border-4 border-orange-500 bg-orange-900/40 shadow-xl transition-colors duration-500';
+                    headTurnStatusText.textContent = 'HEAD TURN DISTRACTION DETECTED';
+                    headTurnStatusText.className = 'text-lg font-bold text-orange-400';
+                    startAlarm(); // Play alarm sound for head turn distraction
+                } else {
+                    headTurnStatusBox.className = 'text-center p-3 mt-4 rounded-xl border border-transparent bg-gray-800 transition-colors duration-500';
+                    headTurnStatusText.textContent = 'Head Turn Distraction: Monitoring';
+                    headTurnStatusText.className = 'text-lg font-bold text-gray-400';
+                    // Stop alarm only if drowsy is also not active
+                    if (!drowsyAlarmActive && isAlarmPlaying) { stopAlarm(); }
+                }
+
+            } catch (error) {
+                console.error("Status check failed. Server issue.");
+                systemStatusText.textContent = "SERVER DISCONNECTED";
+                stopAlarm();
+            }
+        }
+
+        // Start polling when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            // Start location tracking
+            startLocationTracking();
+            // Initial call
+            pollStatus();
+            // Poll status endpoint every 500ms
+            setInterval(pollStatus, 500);
+        });
+    </script>

@@ -1,0 +1,162 @@
+{% extends "admin_base.html" %}
+
+{% block title %}Violations for {{ user_name }}{% endblock %}
+
+{% block content %}
+<main class="py-8 px-4">
+  <h2 class="text-4xl font-extrabold mb-6 text-red-400 border-b border-gray-700 pb-3">
+    Violation History — <span class="text-yellow-400">{{ user_name }} (ID: {{ user_id }})</span>
+  </h2>
+  <p class="text-gray-400 mb-6">
+    Review all logged incidents, fines, email notifications, and payment status.
+  </p>
+
+  <div class="overflow-x-auto bg-gray-800 rounded-xl shadow-lg border border-gray-700">
+    <table class="min-w-full text-sm text-left text-gray-300 border border-gray-700 border-collapse">
+      <thead class="bg-gray-700 text-gray-100 uppercase text-xs border-b border-gray-600">
+        <tr>
+          <th class="px-4 py-3 border border-gray-600">Sl No</th>
+          <th class="px-4 py-3 border border-gray-600">Image</th>
+          <th class="px-4 py-3 border border-gray-600">Violation</th>
+          <th class="px-4 py-3 border border-gray-600">Time</th>
+          <th class="px-4 py-3 border border-gray-600">Email Status</th>
+          <th class="px-4 py-3 border border-gray-600 text-center">Fine (₹)</th>
+          <th class="px-4 py-3 border border-gray-600 text-center">Fine Status</th>
+        </tr>
+      </thead>
+      <tbody id="incident-table-body" class="divide-y divide-gray-700">
+        <tr id="loading-row">
+          <td colspan="7" class="text-center py-6 text-gray-500 border border-gray-700">
+            Loading incidents...
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p id="error-message" class="hidden text-center text-red-500 mt-8 text-lg"></p>
+</main>
+
+<script>
+  document.addEventListener("DOMContentLoaded", fetchIncidents);
+
+  function getUserIdFromUrl() {
+    const pathParts = window.location.pathname.split("/");
+    return pathParts[pathParts.length - 1];
+  }
+
+  function getFineAmount(className) {
+    const fineMap = {
+      no_seatbelt: 500,
+      mobile_phone: 1000,
+      smoking: 750,
+      drowsy: 0
+    };
+    return fineMap[className] || 0;
+  }
+
+  function getBadgeColor(className) {
+    switch (className) {
+      case "drowsy":
+        return "bg-red-200 text-red-800";
+      case "no_seatbelt":
+        return "bg-blue-200 text-blue-800";
+      case "smoking":
+        return "bg-yellow-200 text-yellow-800";
+      case "mobile_phone":
+        return "bg-orange-200 text-orange-800";
+      default:
+        return "bg-gray-200 text-gray-800";
+    }
+  }
+
+  function getEmailStatusBadge(status, incidentId) {
+    if (status === "Sent")
+      return `<span class="bg-green-100 text-green-800 px-2 py-1 rounded-md text-xs font-semibold border border-green-700">✅ Sent</span>`;
+    if (status === "Failed")
+      return `
+        <div class="flex items-center gap-2">
+          <span class="bg-red-100 text-red-800 px-2 py-1 rounded-md text-xs font-semibold border border-red-700">❌ Failed</span>
+          <a href="/admin/resend_email/${incidentId}" 
+             class="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded text-xs font-medium border border-blue-800 shadow-sm">
+             Resend
+          </a>
+        </div>`;
+    return `<span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded-md text-xs font-semibold border border-yellow-700">⌛ Pending</span>`;
+  }
+
+  function getFineStatusBadge(status) {
+    if (status === "Paid") {
+      return `<span class="bg-green-200 text-green-900 px-3 py-1 rounded-md text-xs font-semibold border border-green-700">Paid</span>`;
+    } else {
+      return `<span class="bg-red-200 text-red-900 px-3 py-1 rounded-md text-xs font-semibold border border-red-700">Unpaid</span>`;
+    }
+  }
+
+  function createRow(incident, index) {
+    const fine = getFineAmount(incident.class_name);
+    const badgeColor = getBadgeColor(incident.class_name);
+    const imageUrl = `/incidents/image/${incident.filename}`;
+    const fineStatus = incident.fine_status || "Unpaid"; // Default if missing
+
+    return `
+      <tr class="hover:bg-gray-700 transition border border-gray-700">
+        <td class="px-4 py-3 text-gray-400 border border-gray-700">${index + 1}</td>
+        <td class="px-4 py-3 border border-gray-700">
+          <a href="${imageUrl}" target="_blank">
+            <img src="${imageUrl}" alt="Incident ${incident.id}" 
+                 class="w-16 h-12 object-cover rounded-md border border-gray-600"
+                 onerror="this.onerror=null;this.src='https://placehold.co/80x60/FEE2E2/B91C1C?text=Missing';">
+          </a>
+        </td>
+        <td class="px-4 py-3 border border-gray-700">
+          <span class="px-2 py-1 rounded-md text-xs font-semibold ${badgeColor} uppercase tracking-wide border border-gray-500">
+            ${incident.class_name.replace("_", " ")}
+          </span>
+        </td>
+        <td class="px-4 py-3 text-gray-300 border border-gray-700">${incident.display_timestamp}</td>
+        <td class="px-4 py-3 border border-gray-700">${getEmailStatusBadge(incident.email_status, incident.id)}</td>
+        <td class="px-4 py-3 text-center border border-gray-700 font-semibold text-yellow-400">
+          ${fine > 0 ? `₹${fine}` : `<span class="text-gray-500">No Fine</span>`}
+        </td>
+        <td class="px-4 py-3 text-center border border-gray-700">
+          ${getFineStatusBadge(fineStatus)}
+        </td>
+      </tr>
+    `;
+  }
+
+  async function fetchIncidents() {
+    const tableBody = document.getElementById("incident-table-body");
+    const loadingRow = document.getElementById("loading-row");
+    const userId = getUserIdFromUrl();
+
+    try {
+      const response = await fetch(`/incidents?user_id=${userId}`);
+      if (!response.ok) throw new Error("Network response was not ok");
+
+      const data = await response.json();
+      loadingRow.remove();
+
+      if (data.incidents && data.incidents.length > 0) {
+        tableBody.innerHTML = data.incidents
+          .map((incident, index) => createRow(incident, index))
+          .join("");
+      } else {
+        tableBody.innerHTML = `
+          <tr>
+            <td colspan="7" class="text-center py-6 text-gray-400 border border-gray-700">
+              No incidents recorded for this user.
+            </td>
+          </tr>`;
+      }
+    } catch (error) {
+      console.error("Failed to fetch incidents:", error);
+      loadingRow.remove();
+      document.getElementById("error-message").classList.remove("hidden");
+      document.getElementById("error-message").textContent =
+        "ERROR: Failed to load incident data. Check server logs.";
+    }
+  }
+</script>
+{% endblock %}
